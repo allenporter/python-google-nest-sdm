@@ -7,7 +7,72 @@ from google_nest_sdm.webrtc_util import (
     _get_media_direction,
     _update_direction_in_answer,
     fix_sdp_answer,
+    fix_sdp_offer,
 )
+
+
+def test_fix_sdp_offer_adds_trailing_crlf() -> None:
+    """An offer whose final line is not CRLF-terminated gets a trailing CRLF."""
+    offer_sdp = (
+        "v=0\r\n"
+        "o=- 0 2 IN IP4 127.0.0.1\r\n"
+        "m=audio 9 UDP/TLS/RTP/SAVPF 109\r\n"
+        "c=IN IP4 0.0.0.0\r\n"
+        "a=recvonly"  # no trailing CRLF, as emitted by Chromium >= 143
+    )
+    fixed = fix_sdp_offer(offer_sdp)
+    assert fixed.endswith("a=recvonly\r\n")
+    assert fixed == offer_sdp + "\r\n"
+
+
+def test_fix_sdp_offer_normalizes_lf_line_endings() -> None:
+    """Bare LF (and stray CR) line endings are normalized to CRLF."""
+    offer_sdp = (
+        "v=0\no=- 0 2 IN IP4 127.0.0.1\rm=audio 9 UDP/TLS/RTP/SAVPF 109\na=recvonly"
+    )
+    fixed = fix_sdp_offer(offer_sdp)
+    assert fixed == (
+        "v=0\r\n"
+        "o=- 0 2 IN IP4 127.0.0.1\r\n"
+        "m=audio 9 UDP/TLS/RTP/SAVPF 109\r\n"
+        "a=recvonly\r\n"
+    )
+    assert "\n" not in fixed.replace("\r\n", "")
+
+
+def test_fix_sdp_offer_leaves_valid_offer_unchanged() -> None:
+    """An already CRLF-terminated offer is returned unchanged and idempotently."""
+    offer_sdp = (
+        "v=0\r\n"
+        "o=- 0 2 IN IP4 127.0.0.1\r\n"
+        "m=audio 9 UDP/TLS/RTP/SAVPF 109\r\n"
+        "a=recvonly\r\n"
+    )
+    assert fix_sdp_offer(offer_sdp) == offer_sdp
+    assert fix_sdp_offer(fix_sdp_offer(offer_sdp)) == offer_sdp
+
+
+def test_fix_sdp_offer_preserves_content_without_blank_lines() -> None:
+    """Normalization preserves every content line and adds no blank lines."""
+    offer_sdp = (
+        "v=0\r\n"
+        "m=audio 9 UDP/TLS/RTP/SAVPF 109\r\n"
+        "m=video 9 UDP/TLS/RTP/SAVPF 120\r\n"
+        "m=application 9 UDP/DTLS/SCTP webrtc-datachannel"
+    )
+    fixed = fix_sdp_offer(offer_sdp)
+    content_lines = [line for line in fixed.split("\r\n") if line]
+    assert content_lines == [
+        "v=0",
+        "m=audio 9 UDP/TLS/RTP/SAVPF 109",
+        "m=video 9 UDP/TLS/RTP/SAVPF 120",
+        "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+    ]
+
+
+def test_fix_sdp_offer_empty() -> None:
+    """An empty offer is returned unchanged."""
+    assert fix_sdp_offer("") == ""
 
 
 def test_fix_firefox_sdp_answer() -> None:

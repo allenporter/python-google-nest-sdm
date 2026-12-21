@@ -79,6 +79,34 @@ def _add_foundation_to_candidates(sdp: str) -> str:
     return "\r\n".join(updated_sdp_lines)
 
 
+def fix_sdp_offer(offer_sdp: str) -> str:
+    """Fix the offer SDP which is rejected by the Google SDM API.
+
+    The ``GenerateWebRtcStream`` command validates that the offer SDP uses
+    CRLF (``\\r\\n``) line endings and ends with a trailing CRLF, as required by
+    the SDP grammar (RFC 8866 section 5). Chromium >= 143 may emit an offer
+    whose final line is not CRLF-terminated, which the API rejects with HTTP
+    400 ``INVALID_ARGUMENT``: "Invalid offer SDP: Offer must ends with CRLF
+    (0x0d0a)".
+
+    Normalize any ``\\r\\n``, lone ``\\n`` or stray ``\\r`` line endings to CRLF
+    and guarantee exactly one trailing CRLF. The offer content is otherwise
+    left unchanged, and an already-valid offer is returned unmodified. The
+    function is idempotent.
+    """
+    if not offer_sdp:
+        return offer_sdp
+    # Normalize every line ending to a single LF first, then re-emit as CRLF so
+    # that mixed or bare line endings cannot survive.
+    lines = offer_sdp.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    # A well-formed SDP ends with a line terminator, which split() turns into a
+    # trailing empty element. Drop it so we neither duplicate nor drop the final
+    # CRLF that is appended unconditionally below.
+    if lines and lines[-1] == "":
+        lines.pop()
+    return "\r\n".join(lines) + "\r\n"
+
+
 def fix_sdp_answer(offer_sdp: str, answer_sdp: str) -> str:
     """Fix the answer SDP which is rejected by the browser
 

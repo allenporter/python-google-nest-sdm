@@ -390,7 +390,8 @@ async def test_camera_live_stream_web_rtc(
     assert recorder.request == {
         "command": "sdm.devices.commands.CameraLiveStream.GenerateWebRtcStream",
         "params": {
-            "offerSdp": "a=recvonly",
+            # The offer is normalized to CRLF line endings before being sent.
+            "offerSdp": "a=recvonly\r\n",
         },
     }
     assert stream.answer_sdp == "some-answer"
