@@ -681,7 +681,9 @@ class EventMediaManager:
         if not event_sessions:
             return
         _LOGGER.debug("Event Update %s", event_sessions.keys())
-        recv_latency_ms = int((time.time() - event_message.timestamp.timestamp()) * 100)
+        recv_latency_ms = int(
+            (time.time() - event_message.timestamp.timestamp()) * 1000
+        )
 
         # Notify traits to cache most recent event
         pairs = list(event_sessions.items())
