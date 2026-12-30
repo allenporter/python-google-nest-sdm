@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
+from freezegun import freeze_time
 
 from google_nest_sdm import diagnostics, google_nest_api
 from google_nest_sdm.camera_traits import (
@@ -378,7 +379,7 @@ async def test_event_manager_cache_expiration(
     )
 
 
-@pytest.mark.parametrize(("device_traits"), [(IMAGE_MOTION_ONLY_CAMERA_TRAITS)])
+@pytest.mark.parametrize("device_traits", [IMAGE_MOTION_ONLY_CAMERA_TRAITS])
 async def test_event_received_latency_in_milliseconds(
     media_router: MediaRouter,
     device: Device,
@@ -386,30 +387,31 @@ async def test_event_received_latency_in_milliseconds(
 ) -> None:
     """Test the event latency diagnostics are recorded in milliseconds."""
     media_router.image(device.name)
-    ts = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=5)
-    await device.async_handle_event(
-        await event_message(
-            {
-                "eventId": "0120ecc7-1",
-                "timestamp": ts.isoformat(timespec="milliseconds"),
-                "resourceUpdate": {
-                    "name": device.name,
-                    "events": {
-                        "sdm.devices.events.CameraMotion.Motion": {
-                            "eventSessionId": "CjY5Y3VK..1...",
-                            "eventId": "FWWVQVU..1...",
+    with freeze_time("2026-08-16 12:00:05+00:00"):
+        ts = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=5)
+        await device.async_handle_event(
+            await event_message(
+                {
+                    "eventId": "0120ecc7-1",
+                    "timestamp": ts.isoformat(timespec="milliseconds"),
+                    "resourceUpdate": {
+                        "name": device.name,
+                        "events": {
+                            "sdm.devices.events.CameraMotion.Motion": {
+                                "eventSessionId": "CjY5Y3VK..1...",
+                                "eventId": "FWWVQVU..1...",
+                            },
                         },
                     },
-                },
-                "userId": "AVPHwEuBfnPOnTqzVFT4IONX2Qqhu9EJ4ubO-bNnQ-yi",
-            }
+                    "userId": "AVPHwEuBfnPOnTqzVFT4IONX2Qqhu9EJ4ubO-bNnQ-yi",
+                }
+            )
         )
-    )
 
     event_media = device.get_diagnostics()["event_media"]
     assert event_media["sdm.devices.events.CameraMotion.Motion_count"] == 1
     # The event was sent 5 seconds ago
-    assert 5000 <= event_media["sdm.devices.events.CameraMotion.Motion_sum"] < 6000
+    assert event_media["sdm.devices.events.CameraMotion.Motion_sum"] == 5000
 
 
 @pytest.mark.parametrize("device_traits", [IMAGE_CAMERA_TRAITS])
