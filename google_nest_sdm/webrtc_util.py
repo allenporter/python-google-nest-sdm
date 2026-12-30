@@ -94,17 +94,9 @@ def fix_sdp_offer(offer_sdp: str) -> str:
     left unchanged, and an already-valid offer is returned unmodified. The
     function is idempotent.
     """
-    if not offer_sdp:
-        return offer_sdp
-    # Normalize every line ending to a single LF first, then re-emit as CRLF so
-    # that mixed or bare line endings cannot survive.
-    lines = offer_sdp.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    # A well-formed SDP ends with a line terminator, which split() turns into a
-    # trailing empty element. Drop it so we neither duplicate nor drop the final
-    # CRLF that is appended unconditionally below.
-    if lines and lines[-1] == "":
-        lines.pop()
-    return "\r\n".join(lines) + "\r\n"
+    if not (stripped := offer_sdp.rstrip("\r\n")):
+        return ""
+    return "\r\n".join(stripped.splitlines()) + "\r\n"
 
 
 def fix_sdp_answer(offer_sdp: str, answer_sdp: str) -> str:

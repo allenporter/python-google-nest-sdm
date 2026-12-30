@@ -61,18 +61,25 @@ def test_fix_sdp_offer_preserves_content_without_blank_lines() -> None:
         "m=application 9 UDP/DTLS/SCTP webrtc-datachannel"
     )
     fixed = fix_sdp_offer(offer_sdp)
-    content_lines = [line for line in fixed.split("\r\n") if line]
-    assert content_lines == [
+    assert fixed.split("\r\n") == [
         "v=0",
         "m=audio 9 UDP/TLS/RTP/SAVPF 109",
         "m=video 9 UDP/TLS/RTP/SAVPF 120",
         "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+        "",
     ]
 
 
+def test_fix_sdp_offer_collapses_trailing_newlines() -> None:
+    """Multiple trailing newlines are collapsed to a single trailing CRLF."""
+    offer_sdp = "v=0\r\na=recvonly\r\n\r\n"
+    assert fix_sdp_offer(offer_sdp) == "v=0\r\na=recvonly\r\n"
+
+
 def test_fix_sdp_offer_empty() -> None:
-    """An empty offer is returned unchanged."""
+    """An empty or newline-only offer returns an empty string."""
     assert fix_sdp_offer("") == ""
+    assert fix_sdp_offer("\r\n") == ""
 
 
 def test_fix_firefox_sdp_answer() -> None:
