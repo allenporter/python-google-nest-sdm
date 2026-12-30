@@ -24,7 +24,7 @@ from .event import (
     EventType,
 )
 from .traits import BaseTrait, CommandDataClass, TraitType
-from .webrtc_util import fix_sdp_answer
+from .webrtc_util import fix_sdp_answer, fix_sdp_offer
 
 __all__ = [
     "CameraImageTrait",
@@ -271,6 +271,10 @@ class CameraLiveStreamTrait(CommandDataClass):
         """Request a token to access a Web RTC live stream URL."""
         if StreamingProtocol.WEB_RTC not in self.supported_protocols:
             raise ValueError("Device does not support WEB_RTC stream")
+        # Normalize the offer line endings before sending. Chromium >= 143 may
+        # produce an offer without a trailing CRLF, which the API rejects with
+        # "Invalid offer SDP: Offer must ends with CRLF (0x0d0a)".
+        offer_sdp = fix_sdp_offer(offer_sdp)
         data = {
             "command": "sdm.devices.commands.CameraLiveStream.GenerateWebRtcStream",
             "params": {"offerSdp": offer_sdp},
