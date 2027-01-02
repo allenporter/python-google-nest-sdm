@@ -1,6 +1,6 @@
 {
   "template": "https://github.com/allenporter/cookiecutter-python",
-  "commit": "ce22c217de3ab53c020db01d310300a46bca5268",
+  "commit": "e03fdd1995dd6ec9784d31ada1e9e070af4a4309",
   "checkout": null,
   "context": {
     "cookiecutter": {
@@ -10,8 +10,10 @@
       "project_name": "google_nest_sdm",
       "description": "Library for the Google Nest SDM API",
       "version": "3.0.4",
-      "_template": "https://github.com/allenporter/cookiecutter-python"
+      "_template": "https://github.com/allenporter/cookiecutter-python",
+      "_commit": "e03fdd1995dd6ec9784d31ada1e9e070af4a4309"
     }
   },
-  "directory": null
+  "directory": null,
+  "accept_hooks": true
 }
